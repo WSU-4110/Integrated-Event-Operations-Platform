@@ -177,6 +177,7 @@ npm run db:migrate
 npm run dev              # start with auto-reload (tsx watch)
 npm run commands:deploy  # register slash commands in DISCORD_GUILD_ID
 npm test                 # all tests; no Discord or Docker needed
+npm run test:unit        # node:test unit tests in unit-tests/
 npm run typecheck        # type-check src and tests
 npm run lint
 npm run format           # or format:check
