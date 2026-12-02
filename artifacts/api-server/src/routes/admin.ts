@@ -39,6 +39,15 @@ import {
 } from "@workspace/api-zod";
 import { sendRegistrationConfirmation } from "../lib/registrationConfirmationEmail";
 import {
+  csvCell,
+  discordStatus,
+  isDiscordUnavailable,
+  isUniqueViolation,
+  normalizeDiscordUsername,
+  parseId,
+  type DiscordLinks,
+} from "../lib/adminHelpers";
+import {
   invalidateVerificationCodes,
   issueAndSendVerificationCode,
 } from "../lib/verificationCode";
@@ -85,18 +94,6 @@ router.use("/admin", async (req, res, next) => {
 });
 
 router.use(organizerEventContent);
-
-type DiscordLinkInfo = { active: boolean; linkedAt: Date };
-type DiscordLinks = Map<number, DiscordLinkInfo> | null;
-
-// Errors meaning the website can't see the Discord bot's table: no permission
-// yet (42501), or the bot hasn't created it (42P01, 3F000).
-function isDiscordUnavailable(err: unknown): boolean {
-  const code =
-    (err as { code?: string })?.code ??
-    (err as { cause?: { code?: string } })?.cause?.code;
-  return code === "42501" || code === "42P01" || code === "3F000";
-}
 
 // The bot's verification records for these registrations, keyed by
 // registration ID; null if the website can't read them.
@@ -203,16 +200,6 @@ function teamStatusCondition(teamStatus: string, useDiscordTeams: boolean): SQL 
   return teamStatus === "has_team"
     ? or(picked, onDiscordTeam())!
     : and(picked, not(onDiscordTeam()))!;
-}
-
-function discordStatus(id: number, links: DiscordLinks) {
-  if (links === null) return { status: "unknown" as const, verifiedAt: null };
-  const link = links.get(id);
-  if (!link) return { status: "not_verified" as const, verifiedAt: null };
-  return {
-    status: link.active ? ("verified" as const) : ("removed" as const),
-    verifiedAt: link.linkedAt,
-  };
 }
 
 type CodeStatus = "none" | "sent" | "email_failed" | "used" | "expired";
@@ -563,11 +550,6 @@ router.delete("/admin/registrations/:id", async (req, res): Promise<void> => {
   res.status(204).send();
 });
 
-function parseId(raw: string): number | null {
-  const id = Number(raw);
-  return /^\d+$/.test(raw) && Number.isSafeInteger(id) && id >= 1 ? id : null;
-}
-
 class StatusChangeError extends Error {
   constructor(
     readonly httpStatus: number,
@@ -575,26 +557,6 @@ class StatusChangeError extends Error {
   ) {
     super(message);
   }
-}
-
-// Discord usernames are 2–32 characters of a-z, 0-9, "_" and "." with no two
-// periods in a row. Normalized the same way the bot does before /verify
-// compares them, so a fixed username is one the bot will match.
-const DISCORD_USERNAME = /^(?!.*\.\.)[a-z0-9_.]{2,32}$/;
-function normalizeDiscordUsername(input: string): string | null {
-  const normalized = input
-    .trim()
-    .toLowerCase()
-    .replace(/^@/, "")
-    .replace(/#\d{1,4}$/, "");
-  return DISCORD_USERNAME.test(normalized) ? normalized : null;
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  const code =
-    (err as { code?: string })?.code ??
-    (err as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
 }
 
 // Lets organizers fix a registration's details, most often a Discord username
@@ -979,20 +941,6 @@ router.get("/admin/stats", async (_req, res): Promise<void> => {
     looking_for_team: Number(lookingRows[0]?.count ?? 0),
   });
 });
-
-// Quote values for CSV, and neutralize spreadsheet formulas: a value starting
-// with = + - @ (or tab/return) would run as a formula in Excel or Sheets.
-function csvCell(value: string | number | Date | null | undefined): string {
-  if (value == null) return "";
-  let str = value instanceof Date ? value.toISOString() : String(value);
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
 
 router.get("/admin/export", async (_req, res): Promise<void> => {
   const registrations = await db
