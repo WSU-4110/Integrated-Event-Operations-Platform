@@ -8,7 +8,7 @@ interface EventContentStrategy {
   prepare(input: Record<string, unknown>): EventContentDetails | null;
 }
 
-class AnnouncementStrategy implements EventContentStrategy {
+export class AnnouncementStrategy implements EventContentStrategy {
   prepare(input: Record<string, unknown>): EventContentDetails | null {
     const body = typeof input.body === "string" ? input.body.trim() : "";
     if (!body || body.length > 4000) return null;
@@ -16,7 +16,7 @@ class AnnouncementStrategy implements EventContentStrategy {
   }
 }
 
-class ResourceLinkStrategy implements EventContentStrategy {
+export class ResourceLinkStrategy implements EventContentStrategy {
   prepare(input: Record<string, unknown>): EventContentDetails | null {
     if (typeof input.url !== "string" || input.url.length > 2048) return null;
     const position = input.position === undefined ? 0 : input.position;
