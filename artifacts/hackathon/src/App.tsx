@@ -1918,6 +1918,17 @@ function Admin() {
   const [discordFilter, setDiscordFilter] = useState("");
   const [checkInFilter, setCheckInFilter] = useState("");
   const [offset, setOffset] = useState(0);
+    // FR-16: Apply dashboard filters to CSV exports.
+  const exportParams = new URLSearchParams();
+
+  if (search.trim()) exportParams.set("search", search);
+  if (level) exportParams.set("experience_level", level);
+  if (team) exportParams.set("team_status", team);
+  if (classStanding) exportParams.set("class_standing", classStanding);
+  if (discordFilter) exportParams.set("discord", discordFilter);
+  if (checkInFilter) exportParams.set("check_in", checkInFilter);
+
+  const exportUrl = `/api/admin/export?${exportParams.toString()}`;
   const params = useMemo(
     () => ({
       search: search || undefined,
@@ -2111,7 +2122,7 @@ function Admin() {
             </select>
           </div>
           <a
-            href="/api/admin/export"
+            href={exportUrl}
             className="btn btn-primary shrink-0 self-start"
             data-testid="link-export-csv"
           >
