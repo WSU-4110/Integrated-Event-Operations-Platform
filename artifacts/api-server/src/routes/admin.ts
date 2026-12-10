@@ -974,7 +974,8 @@ router.get("/admin/export", async (_req, res): Promise<void> => {
   if (teamStatusFilter !== undefined) {
     if (
       teamStatusFilter !== "has_team" &&
-      teamStatusFilter !== "looking"
+      teamStatusFilter !== "looking" &&
+      teamStatusFilter !== "solo"
     ) {
       res.status(400).json({ error: "Invalid team status filter" });
       return;
