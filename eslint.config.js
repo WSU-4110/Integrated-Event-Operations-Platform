@@ -35,6 +35,13 @@ export default defineConfig(
     },
   },
   {
+    // node:test's describe() and it() return promises that the runner awaits itself.
+    files: ['unit-tests/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'off',
+    },
+  },
+  {
     files: ['**/*.js', '**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
   },
