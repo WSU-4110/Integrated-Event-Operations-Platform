@@ -1,13 +1,53 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
 import { createHash } from "node:crypto";
+import { build } from "esbuild";
+import { mkdtemp, rm } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
 
-import {
+process.env.DATABASE_URL ||= "postgresql://localhost:5432/test";
+
+const testDir = fileURLToPath(new URL(".", import.meta.url));
+const tempDir = await mkdtemp(path.join(testDir, ".verification-test-"));
+const bundlePath = path.join(tempDir, "verificationCode.mjs");
+
+after(async () => {
+  await rm(tempDir, { recursive: true, force: true });
+});
+
+await build({
+  entryPoints: [
+    fileURLToPath(
+      new URL("../src/lib/verificationCode.ts", import.meta.url)
+    ),
+  ],
+  outfile: bundlePath,
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  packages: "external",
+  plugins: [
+    {
+      name: "bundle-workspace-db",
+      setup(build) {
+        build.onResolve(
+          { filter: /^@workspace\/db$/ },
+          (args) => ({
+            path: fileURLToPath(import.meta.resolve(args.path)),
+          })
+        );
+      },
+    },
+  ],
+});
+
+const {
   generateVerificationCode,
   normalizeVerificationCode,
   hashVerificationCode,
   invalidateVerificationCodes,
-} from "../src/lib/verificationCode.ts";
+} = await import(pathToFileURL(bundlePath).href);
 
 // Unit Test 1: Generate verification code
 test("generateVerificationCode produces valid codes", () => {
