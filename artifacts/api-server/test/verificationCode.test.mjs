@@ -5,6 +5,8 @@ import { build } from "esbuild";
 import { mkdtemp, rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { getTableName } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 process.env.DATABASE_URL ||= "postgresql://localhost:5432/test";
 
@@ -87,33 +89,64 @@ test("hashVerificationCode produces consistent SHA-256 hashes", () => {
 });
 
 // Unit Test 4: Invalidate verification codes
-test("invalidateVerificationCodes updates outstanding codes", async () => {
-  let updateCalled = false;
-  let whereCalled = false;
-  let updatedValues;
+test("invalidateVerificationCodes updates only outstanding codes for the supplied registration", async () => {
+  const dialect = new PgDialect();
 
-  const mockExecutor = {
-    update() {
-      updateCalled = true;
+  for (const registrationId of [42, 87]) {
+    let updateCalled = 0;
+    let whereCalled = 0;
+    let updatedTable;
+    let updatedValues;
+    let capturedCondition;
 
-      return {
-        set(values) {
-          updatedValues = values;
+    const mockExecutor = {
+      update(table) {
+        updateCalled++;
+        updatedTable = table;
 
-          return {
-            async where(condition) {
-              whereCalled = true;
-              assert.ok(condition);
-            },
-          };
-        },
-      };
-    },
-  };
+        return {
+          set(values) {
+            updatedValues = values;
 
-  await invalidateVerificationCodes(1, mockExecutor);
+            return {
+              async where(condition) {
+                whereCalled++;
+                capturedCondition = condition;
+              },
+            };
+          },
+        };
+      },
+    };
 
-  assert.equal(updateCalled, true);
-  assert.equal(whereCalled, true);
-  assert.ok(updatedValues.invalidatedAt instanceof Date);
+    await invalidateVerificationCodes(
+      registrationId,
+      mockExecutor
+    );
+
+    assert.equal(updateCalled, 1);
+    assert.equal(whereCalled, 1);
+
+    // Verify that the correct database table is updated.
+    assert.equal(
+      getTableName(updatedTable),
+      "verification_codes"
+    );
+
+    // Verify that the invalidation timestamp is assigned.
+    assert.ok(updatedValues.invalidatedAt instanceof Date);
+
+    // Convert the Drizzle filter into SQL and parameters.
+    assert.ok(capturedCondition);
+    const query = dialect.sqlToQuery(capturedCondition);
+
+    // Verify all three filter conditions are joined by AND.
+    assert.equal(
+      query.sql.replace(/\s+/g, " ").trim().toLowerCase(),
+      '("verification_codes"."registration_id" = $1 and "verification_codes"."used_at" is null and "verification_codes"."invalidated_at" is null)'
+    );
+
+    // Verify that the supplied registration ID is used.
+    assert.deepEqual(query.params, [registrationId]);
+  }
 });
