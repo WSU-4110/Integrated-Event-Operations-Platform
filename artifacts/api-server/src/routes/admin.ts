@@ -38,6 +38,7 @@ import {
   UndoCheckInBody,
 } from "@workspace/api-zod";
 import { sendRegistrationConfirmation } from "../lib/registrationConfirmationEmail";
+import { organizerEvents } from "./events";
 import {
   invalidateVerificationCodes,
   issueAndSendVerificationCode,
@@ -85,6 +86,7 @@ router.use("/admin", async (req, res, next) => {
 });
 
 router.use(organizerEventContent);
+router.use(organizerEvents);
 
 type DiscordLinkInfo = { active: boolean; linkedAt: Date };
 type DiscordLinks = Map<number, DiscordLinkInfo> | null;

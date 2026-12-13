@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq, isNull, not } from "drizzle-orm";
-import { db, EVENT_ID, registrationsTable } from "@workspace/db";
+import { db, EVENT_ID, eventsTable, registrationsTable } from "@workspace/db";
 import {
   SubmitRegistrationBody,
   CheckRegistrationQueryParams,
@@ -53,6 +53,20 @@ router.post("/registrations", async (req, res): Promise<void> => {
     return;
   }
 
+  // FR-18: an organizer can close registration. With no saved configuration
+  // for this event, registration stays open as before.
+  const [event] = await db
+    .select({
+      registrationOpen: eventsTable.registrationOpen,
+      initialStatus: eventsTable.initialStatus,
+    })
+    .from(eventsTable)
+    .where(eq(eventsTable.id, EVENT_ID));
+  if (event && !event.registrationOpen) {
+    res.status(403).json({ error: "Registration for this event is closed." });
+    return;
+  }
+
   const email = normalizeEmail(input.email);
   const teamName =
     input.team_status === "has_team" ? input.team_name?.trim() || null : null;
@@ -71,7 +85,11 @@ router.post("/registrations", async (req, res): Promise<void> => {
   try {
     [registration] = await db
       .insert(registrationsTable)
-      .values({ ...details, email })
+      .values({
+        ...details,
+        email,
+        ...(event ? { status: event.initialStatus } : {}),
+      })
       .returning();
   } catch (err: unknown) {
     if (isUniqueViolation(err)) {
