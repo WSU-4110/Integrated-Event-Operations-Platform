@@ -9,5 +9,6 @@ CREATE TABLE "events" (
 	"discord_role_id" text,
 	"discord_channel_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "events_initial_status_check" CHECK ("events"."initial_status" in ('pending', 'approved', 'waitlisted'))
 );

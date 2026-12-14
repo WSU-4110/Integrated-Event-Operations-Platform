@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { shiftTime, validateEventConfig } from "../src/lib/eventConfig.ts";
+import {
+  itemsOutsideEvent,
+  shiftTime,
+  validateEventConfig,
+  validateEventUpdate,
+} from "../src/lib/eventConfig.ts";
 
 const valid = {
   id: "builderwars-2027",
@@ -10,6 +15,7 @@ const valid = {
   location: "Newlab Detroit",
   startsAt: "2027-11-13T10:00:00-05:00",
   endsAt: "2027-11-14T15:00:00-05:00",
+  registrationOpen: true,
 };
 
 const errorsFor = (overrides) => {
@@ -28,7 +34,7 @@ describe("validateEventConfig", () => {
       location: "Newlab Detroit",
       startsAt: new Date("2027-11-13T15:00:00Z"),
       endsAt: new Date("2027-11-14T20:00:00Z"),
-      registrationOpen: false,
+      registrationOpen: true,
       initialStatus: "pending",
       discordRoleId: null,
       discordChannelId: null,
@@ -44,13 +50,13 @@ describe("validateEventConfig", () => {
   test("keeps the optional settings when they are valid", () => {
     const result = validateEventConfig({
       ...valid,
-      registrationOpen: true,
+      registrationOpen: false,
       initialStatus: "waitlisted",
       discordRoleId: "123456789012345678",
       discordChannelId: "98765432109876543",
     });
     assert.equal(result.ok, true);
-    assert.equal(result.value.registrationOpen, true);
+    assert.equal(result.value.registrationOpen, false);
     assert.equal(result.value.initialStatus, "waitlisted");
     assert.equal(result.value.discordRoleId, "123456789012345678");
     assert.equal(result.value.discordChannelId, "98765432109876543");
@@ -82,7 +88,13 @@ describe("validateEventConfig", () => {
 
   test("rejects a declined initial status and non-boolean registration", () => {
     assert.ok(errorsFor({ initialStatus: "declined" }).some((e) => e.startsWith("Initial status")));
-    assert.ok(errorsFor({ registrationOpen: "yes" }).some((e) => e.startsWith("Registration open")));
+    assert.ok(errorsFor({ registrationOpen: "yes" }).some((e) => e.startsWith("Choose whether registration")));
+  });
+
+  test("requires registrationOpen instead of quietly closing registration", () => {
+    const errors = errorsFor({ registrationOpen: undefined });
+    assert.ok(errors.includes("Choose whether registration is open (true or false)."));
+    assert.equal(validateEventConfig({ ...valid, registrationOpen: null }).ok, false);
   });
 
   test("rejects Discord IDs that are not 17–20 digits", () => {
@@ -91,7 +103,7 @@ describe("validateEventConfig", () => {
   });
 
   test("reports every problem at once, and handles non-objects", () => {
-    assert.equal(validateEventConfig(null).errors.length, 5);
+    assert.equal(validateEventConfig(null).errors.length, 6);
     assert.equal(validateEventConfig([]).ok, false);
     assert.equal(validateEventConfig("event").ok, false);
   });
@@ -110,5 +122,92 @@ describe("shiftTime", () => {
   test("leaves the time unchanged when the event does not move", () => {
     const at = new Date("2026-11-14T18:00:00Z");
     assert.deepEqual(shiftTime(at, at, at), at);
+  });
+});
+
+describe("validateEventUpdate", () => {
+  const saved = {
+    id: "builderwars-2027",
+    name: "BuilderWars 2027",
+    location: "Newlab Detroit",
+    startsAt: new Date("2027-11-13T15:00:00Z"),
+    endsAt: new Date("2027-11-14T20:00:00Z"),
+    registrationOpen: false,
+    initialStatus: "pending",
+    discordRoleId: null,
+    discordChannelId: null,
+    createdAt: new Date("2026-12-13T00:00:00Z"),
+    updatedAt: new Date("2026-12-13T00:00:00Z"),
+  };
+
+  test("changes only the fields sent and keeps the rest", () => {
+    const result = validateEventUpdate(saved, {
+      name: "BuilderWars 2027: Spring",
+      discordRoleId: "123456789012345678",
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.value.name, "BuilderWars 2027: Spring");
+    assert.equal(result.value.discordRoleId, "123456789012345678");
+    assert.equal(result.value.location, "Newlab Detroit");
+    assert.deepEqual(result.value.startsAt, saved.startsAt);
+    assert.equal(result.value.registrationOpen, false);
+  });
+
+  test("can still just open or close registration", () => {
+    const result = validateEventUpdate(saved, { registrationOpen: true });
+    assert.equal(result.ok, true);
+    assert.equal(result.value.registrationOpen, true);
+  });
+
+  test("checks the merged event, so a new end date can't come before the start", () => {
+    const result = validateEventUpdate(saved, { endsAt: "2027-11-12T10:00:00-05:00" });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.includes("The event must end after it starts."));
+  });
+
+  test("refuses to change the event ID", () => {
+    assert.deepEqual(validateEventUpdate(saved, { id: "builderwars-2028" }), {
+      ok: false,
+      errors: ["The event ID can't be changed."],
+    });
+    assert.equal(validateEventUpdate(saved, { id: saved.id, name: "BW" }).ok, true);
+  });
+
+  test("needs at least one field it knows", () => {
+    for (const body of [{}, null, { createdAt: "2027-01-01T00:00:00Z" }]) {
+      assert.deepEqual(validateEventUpdate(saved, body).errors, [
+        "Send at least one field to change.",
+      ]);
+    }
+  });
+
+  test("can clear a Discord ID", () => {
+    const linked = { ...saved, discordChannelId: "98765432109876543" };
+    assert.equal(validateEventUpdate(linked, { discordChannelId: null }).value.discordChannelId, null);
+  });
+});
+
+describe("itemsOutsideEvent", () => {
+  const from = new Date("2026-11-14T15:00:00Z");
+  const item = (title, start, end) => ({ title, startTime: new Date(start), endTime: new Date(end) });
+  const schedule = [
+    item("Opening", "2026-11-14T15:00:00Z", "2026-11-14T16:00:00Z"),
+    item("Judging", "2026-11-15T18:00:00Z", "2026-11-15T20:00:00Z"),
+  ];
+
+  test("finds nothing when the new event is as long as the old one", () => {
+    const event = { startsAt: new Date("2027-11-13T15:00:00Z"), endsAt: new Date("2027-11-14T20:00:00Z") };
+    assert.deepEqual(itemsOutsideEvent(schedule, from, event), []);
+  });
+
+  test("names the items that would end after a shorter event ends", () => {
+    const event = { startsAt: new Date("2027-11-13T15:00:00Z"), endsAt: new Date("2027-11-14T12:00:00Z") };
+    assert.deepEqual(itemsOutsideEvent(schedule, from, event), ["Judging"]);
+  });
+
+  test("names items that started before the old event did", () => {
+    const early = [item("Doors open", "2026-11-14T14:00:00Z", "2026-11-14T15:30:00Z")];
+    const event = { startsAt: new Date("2027-11-13T15:00:00Z"), endsAt: new Date("2027-11-14T20:00:00Z") };
+    assert.deepEqual(itemsOutsideEvent(early, from, event), ["Doors open"]);
   });
 });

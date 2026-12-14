@@ -803,6 +803,7 @@ router.post(
         name: registration.name,
         email: registration.email,
         discordUsername: registration.discordUsername,
+        waitlisted: registration.status === "waitlisted",
       });
     } catch (err: unknown) {
       req.log.error(

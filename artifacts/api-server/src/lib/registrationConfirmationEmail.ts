@@ -48,17 +48,22 @@ export function isEmailConfigured(): boolean {
 }
 
 // The registration confirmation: thanks, plus how to join the Discord and
-// verify there with /verify.
+// verify there with /verify. Someone who starts on the waitlist gets a
+// waitlist notice instead: the bot only verifies active registrations, so
+// /verify instructions wouldn't work for them yet.
 export function buildRegistrationEmail({
   name,
   email,
   discordUsername,
+  waitlisted = false,
 }: {
   name: string;
   email: string;
   discordUsername: string | null;
+  waitlisted?: boolean;
 }): { subject: string; text: string; html: string } {
   const firstName = name.trim().split(/\s+/)[0] ?? name.trim();
+  if (waitlisted) return buildWaitlistEmail(firstName, email);
   const usernameNote = discordUsername
     ? ` Your Discord username has to match the one you registered with: ${discordUsername}.`
     : "";
@@ -104,6 +109,36 @@ AWS Student Builder Group at Wayne State`;
   };
 }
 
+function buildWaitlistEmail(
+  firstName: string,
+  email: string,
+): { subject: string; text: string; html: string } {
+  const text = `Hi ${firstName},
+
+Thanks for signing up for BuilderWars. The event is full right now, so you're on the waitlist with ${email}.
+
+If a spot opens, we'll email you with the next steps, including how to verify in the BuilderWars Discord. You don't need to do anything until then.
+
+Follow BuilderWars on Instagram for updates: ${INSTAGRAM_URL}
+
+If you have questions, reach us at ${CONTACT_EMAIL}.
+
+AWS Student Builder Group at Wayne State`;
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#20242a;line-height:1.6">
+      <p>Hi ${escapeHtml(firstName)},</p>
+      <p>Thanks for signing up for <strong>BuilderWars</strong>. The event is full right now, so you're on the waitlist with ${escapeHtml(email)}.</p>
+      <p>If a spot opens, we'll email you with the next steps, including how to verify in the BuilderWars Discord. You don't need to do anything until then.</p>
+      <p>Follow BuilderWars on <a href="${INSTAGRAM_URL}" style="color:#7c3aed">Instagram</a> for updates.</p>
+      <p>If you have questions, reach us at <a href="mailto:${CONTACT_EMAIL}" style="color:#7c3aed">${CONTACT_EMAIL}</a>.</p>
+      <p>AWS Student Builder Group at Wayne State</p>
+    </div>
+  `;
+
+  return { subject: "You're on the BuilderWars waitlist", text, html };
+}
+
 // Sends the registration confirmation through Resend. Throws if Resend isn't
 // configured or rejects the message; the caller keeps the registration either
 // way and records whether the email went out.
@@ -111,6 +146,7 @@ export async function sendRegistrationConfirmation(details: {
   name: string;
   email: string;
   discordUsername: string | null;
+  waitlisted?: boolean;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {

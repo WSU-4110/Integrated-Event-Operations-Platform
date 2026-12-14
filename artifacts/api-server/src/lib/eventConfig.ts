@@ -82,9 +82,11 @@ export function validateEventConfig(input: unknown): EventConfigResult {
     errors.push("The event must end after it starts.");
   }
 
-  const registrationOpen = body.registrationOpen ?? false;
+  // Required, with no default: a missing value used to mean "closed", which
+  // would shut registration the moment an organizer saved a configuration.
+  const registrationOpen = body.registrationOpen;
   if (typeof registrationOpen !== "boolean") {
-    errors.push("Registration open must be true or false.");
+    errors.push("Choose whether registration is open (true or false).");
   }
 
   const initialStatus = body.initialStatus ?? "pending";
@@ -121,4 +123,65 @@ export function validateEventConfig(input: unknown): EventConfigResult {
 // the new one.
 export function shiftTime(time: Date, from: Date, to: Date): Date {
   return new Date(time.getTime() + (to.getTime() - from.getTime()));
+}
+
+// The fields an organizer can change on an event that already exists. The ID
+// is the key other tables use, so it can't be changed.
+const EDITABLE_FIELDS = [
+  "name",
+  "location",
+  "startsAt",
+  "endsAt",
+  "registrationOpen",
+  "initialStatus",
+  "discordRoleId",
+  "discordChannelId",
+] as const;
+
+type StoredEvent = Omit<EventConfig, "initialStatus"> & {
+  initialStatus: string;
+};
+
+// Applies a partial update to a saved event and checks the result with the
+// same rules as a new event, so a fix to one field can't leave the event
+// invalid (an end date moved before the start, for example).
+export function validateEventUpdate(
+  current: StoredEvent,
+  input: unknown,
+): EventConfigResult {
+  const body = (
+    input && typeof input === "object" && !Array.isArray(input) ? input : {}
+  ) as Record<string, unknown>;
+  if ("id" in body && body.id !== current.id) {
+    return { ok: false, errors: ["The event ID can't be changed."] };
+  }
+  const changes = EDITABLE_FIELDS.filter((field) => field in body);
+  if (changes.length === 0) {
+    return { ok: false, errors: ["Send at least one field to change."] };
+  }
+  const merged: Record<string, unknown> = {
+    ...current,
+    startsAt: current.startsAt.toISOString(),
+    endsAt: current.endsAt.toISOString(),
+  };
+  for (const field of changes) merged[field] = body[field];
+  return validateEventConfig(merged);
+}
+
+export type TimedItem = { title: string; startTime: Date; endTime: Date };
+
+// Schedule items that would fall outside the new event once shifted. Copying
+// into a shorter event would otherwise leave sessions after it ends.
+export function itemsOutsideEvent(
+  items: readonly TimedItem[],
+  from: Date,
+  event: { startsAt: Date; endsAt: Date },
+): string[] {
+  return items
+    .filter((item) => {
+      const start = shiftTime(item.startTime, from, event.startsAt);
+      const end = shiftTime(item.endTime, from, event.startsAt);
+      return start < event.startsAt || end > event.endsAt;
+    })
+    .map((item) => item.title);
 }

@@ -1,5 +1,5 @@
 {
-  "id": "012835cd-d4ee-4876-9c82-fc7ef6b3a5a4",
+  "id": "99cf0001-3c52-4786-9426-12914f98d54a",
   "prevId": "5b1bbb85-0745-482f-858e-54642c26ee3b",
   "version": "7",
   "dialect": "postgresql",
@@ -866,7 +866,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "events_initial_status_check": {
+          "name": "events_initial_status_check",
+          "value": "\"events\".\"initial_status\" in ('pending', 'approved', 'waitlisted')"
+        }
+      },
       "isRLSEnabled": false
     }
   },

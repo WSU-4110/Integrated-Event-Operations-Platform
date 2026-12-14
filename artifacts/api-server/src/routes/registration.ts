@@ -5,6 +5,7 @@ import {
   SubmitRegistrationBody,
   CheckRegistrationQueryParams,
 } from "@workspace/api-zod";
+import { isUniqueViolation } from "../lib/adminHelpers";
 import {
   informationPacketPath,
   sendRegistrationConfirmation,
@@ -26,15 +27,6 @@ const incompleteWaitlistEntry = and(
   eq(registrationsTable.source, "waitlist"),
   isNull(registrationsTable.discordUsername),
 );
-
-function isUniqueViolation(err: unknown): boolean {
-  // node-postgres reports unique violations as SQLSTATE 23505, sometimes
-  // wrapped in a Drizzle error.
-  const code =
-    (err as { code?: string })?.code ??
-    (err as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
 
 router.post("/registrations", async (req, res): Promise<void> => {
   const parsed = SubmitRegistrationBody.safeParse(req.body);
@@ -62,10 +54,7 @@ router.post("/registrations", async (req, res): Promise<void> => {
     })
     .from(eventsTable)
     .where(eq(eventsTable.id, EVENT_ID));
-  if (event && !event.registrationOpen) {
-    res.status(403).json({ error: "Registration for this event is closed." });
-    return;
-  }
+  const closed = Boolean(event && !event.registrationOpen);
 
   const email = normalizeEmail(input.email);
   const teamName =
@@ -81,42 +70,55 @@ router.post("/registrations", async (req, res): Promise<void> => {
     teamName,
   };
 
-  let registration;
-  try {
-    [registration] = await db
-      .insert(registrationsTable)
-      .values({
-        ...details,
-        email,
-        ...(event ? { status: event.initialStatus } : {}),
-      })
+  const completeWaitlistEntry = () =>
+    db
+      .update(registrationsTable)
+      .set(details)
+      .where(
+        and(
+          eq(registrationsTable.eventId, EVENT_ID),
+          eq(registrationsTable.email, email),
+          incompleteWaitlistEntry,
+        ),
+      )
       .returning();
-  } catch (err: unknown) {
-    if (isUniqueViolation(err)) {
-      const [completed] = await db
-        .update(registrationsTable)
-        .set(details)
-        .where(
-          and(
-            eq(registrationsTable.eventId, EVENT_ID),
-            eq(registrationsTable.email, email),
-            incompleteWaitlistEntry,
-          ),
-        )
+
+  let registration;
+  if (closed) {
+    // Closing registration stops new sign-ups only. People already on the
+    // waitlist can still finish their entry.
+    [registration] = await completeWaitlistEntry();
+    if (!registration) {
+      res.status(403).json({ error: "Registration for this event is closed." });
+      return;
+    }
+  } else {
+    try {
+      [registration] = await db
+        .insert(registrationsTable)
+        .values({
+          ...details,
+          email,
+          ...(event ? { status: event.initialStatus } : {}),
+        })
         .returning();
-      if (!completed) {
-        res.status(409).json({ error: DUPLICATE_MESSAGE });
+    } catch (err: unknown) {
+      if (isUniqueViolation(err)) {
+        const [completed] = await completeWaitlistEntry();
+        if (!completed) {
+          res.status(409).json({ error: DUPLICATE_MESSAGE });
+          return;
+        }
+        registration = completed;
+      } else {
+        req.log.error({ err }, "Failed to save registration");
+        res
+          .status(500)
+          .json({
+            error: "We couldn't save your registration. Please try again.",
+          });
         return;
       }
-      registration = completed;
-    } else {
-      req.log.error({ err }, "Failed to save registration");
-      res
-        .status(500)
-        .json({
-          error: "We couldn't save your registration. Please try again.",
-        });
-      return;
     }
   }
   if (!registration) {
@@ -135,6 +137,7 @@ router.post("/registrations", async (req, res): Promise<void> => {
       name: registration.name,
       email: registration.email,
       discordUsername: registration.discordUsername,
+      waitlisted: registration.status === "waitlisted",
     });
     await db
       .update(registrationsTable)

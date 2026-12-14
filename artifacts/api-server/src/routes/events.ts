@@ -6,18 +6,27 @@ import {
   eventScheduleTable,
   eventsTable,
 } from "@workspace/db";
-import { shiftTime, validateEventConfig } from "../lib/eventConfig";
+import { isUniqueViolation } from "../lib/adminHelpers";
+import {
+  itemsOutsideEvent,
+  shiftTime,
+  validateEventConfig,
+  validateEventUpdate,
+} from "../lib/eventConfig";
 
 // FR-18: organizers configure an event, or copy one for a future hackathon.
-// Mounted behind the /admin auth guard in admin.ts.
+// admin.ts mounts this behind the /admin organizer guard. The check below is
+// a second line of defense: if the router is ever mounted somewhere else,
+// these routes still refuse signed-out requests instead of running.
 export const organizerEvents: IRouter = Router();
 
-function isUniqueViolation(err: unknown): boolean {
-  const code =
-    (err as { code?: string })?.code ??
-    (err as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
+organizerEvents.use("/admin/events", (req, res, next) => {
+  if (!req.user) {
+    res.status(401).json({ error: "Sign in to manage events." });
+    return;
+  }
+  next();
+});
 
 const DUPLICATE_ID = "An event with this ID already exists.";
 
@@ -47,22 +56,28 @@ organizerEvents.post("/admin/events", async (req, res): Promise<void> => {
   }
 });
 
-// Opens or closes registration for an event.
+// Changes any of an event's settings except its ID: name, location, dates,
+// registration, initial status and Discord IDs. Only the fields sent change.
 organizerEvents.patch("/admin/events/:id", async (req, res): Promise<void> => {
-  const open = (req.body as { registrationOpen?: unknown })?.registrationOpen;
-  if (typeof open !== "boolean") {
-    res.status(400).json({ error: "Registration open must be true or false." });
-    return;
-  }
-  const [event] = await db
-    .update(eventsTable)
-    .set({ registrationOpen: open, updatedAt: new Date() })
-    .where(eq(eventsTable.id, req.params.id))
-    .returning();
-  if (!event) {
+  const [current] = await db
+    .select()
+    .from(eventsTable)
+    .where(eq(eventsTable.id, req.params.id));
+  if (!current) {
     res.status(404).json({ error: "Event not found." });
     return;
   }
+  const result = validateEventUpdate(current, req.body);
+  if (!result.ok) {
+    res.status(400).json({ error: result.errors.join(" "), errors: result.errors });
+    return;
+  }
+  const { id: _id, ...changes } = result.value;
+  const [event] = await db
+    .update(eventsTable)
+    .set({ ...changes, updatedAt: new Date() })
+    .where(eq(eventsTable.id, current.id))
+    .returning();
   res.json(event);
 });
 
@@ -84,6 +99,26 @@ organizerEvents.post(
       .where(eq(eventsTable.id, req.params.id));
     if (!source) {
       res.status(404).json({ error: "Event not found." });
+      return;
+    }
+
+    // Sessions keep their offset from the start of the event. If the new
+    // event is shorter, some would land after it ends, so refuse the copy and
+    // say which ones instead of saving a schedule that doesn't fit.
+    const sourceSchedule = await db
+      .select({
+        title: eventScheduleTable.title,
+        startTime: eventScheduleTable.startTime,
+        endTime: eventScheduleTable.endTime,
+      })
+      .from(eventScheduleTable)
+      .where(eq(eventScheduleTable.eventId, source.id));
+    const outside = itemsOutsideEvent(sourceSchedule, source.startsAt, next);
+    if (outside.length > 0) {
+      res.status(400).json({
+        error: `These schedule items would fall outside the new event's dates: ${outside.join(", ")}. Make the new event at least as long as the old one, or move those items first.`,
+        outsideEvent: outside,
+      });
       return;
     }
 
