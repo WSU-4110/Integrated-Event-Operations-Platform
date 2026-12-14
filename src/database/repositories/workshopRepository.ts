@@ -53,6 +53,8 @@ export interface WorkshopRepository {
   findById(id: number): Promise<WorkshopWithCounts | null>;
   /** Workshops that haven't ended yet, soonest first. */
   listEndingAfter(now: Date): Promise<WorkshopWithCounts[]>;
+  /** Every workshop, past ones included, soonest first. */
+  listAll(): Promise<WorkshopWithCounts[]>;
   /** For autocomplete: name contains `query`, soonest first. */
   search(query: string, limit: number): Promise<Workshop[]>;
   setPost(id: number, post: { channelId: string; messageId: string } | null): Promise<void>;
@@ -193,6 +195,10 @@ export function createWorkshopRepository(db: Database): WorkshopRepository {
 
     async listEndingAfter(now) {
       return withCounts().where(gt(w.endTime, now)).orderBy(asc(w.startTime), asc(w.id));
+    },
+
+    async listAll() {
+      return withCounts().orderBy(asc(w.startTime), asc(w.id));
     },
 
     async search(query, limit) {

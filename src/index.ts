@@ -14,6 +14,7 @@ import type { BotContext } from './interactions/types.js';
 import { createAnnouncementService } from './services/announcementService.js';
 import { ContentError, loadContent } from './services/contentService.js';
 import { createScheduleService } from './services/scheduleService.js';
+import { createStatsService } from './services/statsService.js';
 import { createTeamService } from './services/teamService.js';
 import { createVerificationService } from './services/verificationService.js';
 import { createWorkshopService } from './services/workshopService.js';
@@ -40,6 +41,7 @@ async function main(): Promise<void> {
       schedule: createScheduleService(repos),
       announcements: createAnnouncementService(repos),
       teams: createTeamService(repos, { maxSize: config.teams.maxSize }),
+      stats: createStatsService(repos),
     },
   };
   const router = new InteractionRouter(ctx, commands, componentHandlers);

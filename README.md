@@ -30,6 +30,7 @@ The skeleton of this bot was developed using Claude Code AI, as well as planning
 | `/admin link user email\|registration` | Organizers | Link a member to a registration (for missing or changed usernames)            |
 | `/admin unlink user`                   | Organizers | Remove a link and the Participant role                                        |
 | `/admin verification-queue`            | Organizers | Failed or conflicting verification attempts to review                         |
+| `/admin stats`                         | Organizers | Registered, verified and checked-in counts, workshop fill rates and teams     |
 | `/workshops`                           | Everyone   | Upcoming workshops with your own status; open one to register, cancel or wait |
 | `/admin workshop add\|edit\|remove`    | Organizers | Create, change or delete a workshop (times in `EVENT_TIMEZONE`)               |
 | `/admin workshop post workshop`        | Organizers | Post a public card with Register / Cancel buttons and live counts             |

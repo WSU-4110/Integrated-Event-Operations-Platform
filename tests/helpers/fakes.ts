@@ -125,6 +125,7 @@ export async function fakeContext(services: Partial<Services> = {}) {
       schedule: stubScheduleService(),
       announcements: stubAnnouncementService(),
       teams: stubTeamService(),
+      stats: { snapshot: vi.fn() },
       ...services,
     },
   };
