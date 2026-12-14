@@ -50,13 +50,13 @@ pnpm install --frozen-lockfile
 PORT=8080 BASE_PATH=/ pnpm run build
 ```
 
-Set DATABASE_URL, ADMIN_EMAILS, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET using the existing local configuration. The Google callback must match the local server origin. Do not commit these credentials. Start the server with migration 0009 enabled:
+Set DATABASE_URL, ADMIN_EMAILS, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET using the existing local configuration. The Google callback must match the local server origin. Do not commit these credentials. Start the server with migration 0010 enabled:
 
 ```bash
 PORT=8080 RUN_MIGRATIONS=true pnpm --filter @workspace/api-server start
 ```
 
-Visit `http://localhost:8080/admin` and sign in with an allowlisted organizer account. The build serves both the website and API from port 8080. Migration 0009 creates the two feedback tables; it does not replace or modify participant data.
+Visit `http://localhost:8080/admin` and sign in with an allowlisted organizer account. The build serves both the website and API from port 8080. Migration 0010 creates the two feedback tables; it does not replace or modify participant data.
 
 ## Verification
 
@@ -88,3 +88,7 @@ Demo imports replace the event's feedback dataset. Use a local demonstration dat
 ## Implementation verification
 
 The implementation was checked with the full TypeScript/build pipeline and 192 passing API tests, including 20 FR-17 tests, using a temporary local PostgreSQL instance. A local Chromium browser check exercised the organizer feedback form, approval-only average, CSV download, print button, print-specific hiding, and a 390-pixel mobile viewport without horizontal overflow or JavaScript errors. The resulting A4 print export contained the summary on one page. No live event database was used.
+
+## Compatibility with FR-18
+
+After FR-18 merged its event configuration as migration 0009, feedback storage was moved to migration 0010 and its schema snapshot regenerated from main's 0009 snapshot. Both organizer routers and both schema exports are retained. The combined implementation passed the full build and 231 API tests. A separate migration upgrade check preserved an existing FR-18 event, added the feedback tables, and verified a second migration run was safe.

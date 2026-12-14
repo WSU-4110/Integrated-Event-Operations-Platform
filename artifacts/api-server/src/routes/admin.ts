@@ -38,6 +38,7 @@ import {
   UndoCheckInBody,
 } from "@workspace/api-zod";
 import { sendRegistrationConfirmation } from "../lib/registrationConfirmationEmail";
+import { organizerEvents } from "./events";
 import {
   csvCell,
   discordStatus,
@@ -96,6 +97,7 @@ router.use("/admin", async (req, res, next) => {
 
 router.use(organizerEventContent);
 router.use(organizerEventSummary);
+router.use(organizerEvents);
 
 // The bot's verification records for these registrations, keyed by
 // registration ID; null if the website can't read them.
@@ -803,6 +805,7 @@ router.post(
         name: registration.name,
         email: registration.email,
         discordUsername: registration.discordUsername,
+        waitlisted: registration.status === "waitlisted",
       });
     } catch (err: unknown) {
       req.log.error(
