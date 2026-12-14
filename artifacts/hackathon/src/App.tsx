@@ -2170,6 +2170,11 @@ function Admin() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl p-5 py-10">
+        <div className="mb-6">
+          <a href="/api/admin/summary" className="btn btn-ghost" data-testid="button-event-summary">
+            Event and Sponsor Summary
+          </a>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Total registrations", statsData?.total ?? "—"],
