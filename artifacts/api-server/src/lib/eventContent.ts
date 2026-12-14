@@ -25,6 +25,7 @@ export class ResourceLinkStrategy implements EventContentStrategy {
 
     try {
       const url = new URL(input.url);
+      if (url.href.length > 2048) return null;
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
       return { kind: "resource", body: null, url: url.href, position };
     } catch {

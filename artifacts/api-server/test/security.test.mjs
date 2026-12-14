@@ -14,6 +14,8 @@ import pg from "pg";
 import { checkInTests } from "./checkIn.mjs";
 import { attendanceCorrectionTests } from "./attendanceCorrections.mjs";
 import { eventScheduleTests } from "./eventSchedule.mjs";
+import { eventTests } from "./events.mjs";
+import { feedbackTests } from "./feedbackApi.mjs";
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (!DATABASE_URL) {
@@ -122,6 +124,13 @@ const ADMIN_REQUESTS = [
   ["POST", "/admin/registrations/1/resend-confirmation"],
   ["POST", "/admin/registrations/1/verification-code"],
   ["DELETE", "/admin/registrations/1"],
+  ["GET", "/admin/events"],
+  ["POST", "/admin/events"],
+  ["PATCH", "/admin/events/builderwars-2026", { registrationOpen: false }],
+  ["POST", "/admin/events/builderwars-2026/copy"],
+  ["GET", "/admin/feedback/period"],
+  ["PUT", "/admin/feedback/period", { open: true }],
+  ["POST", "/admin/feedback/reopen", { email: "someone@wayne.edu" }],
 ];
 
 async function call(base, method, path, body, headers = {}) {
@@ -150,6 +159,10 @@ checkInTests({ getBase: () => base, call, databaseUrl: DATABASE_URL,
 attendanceCorrectionTests({ getBase: () => base, call, databaseUrl: DATABASE_URL,
   admin: cookie(SESSIONS.admin), organizerId: `admin-${run}` });
 eventScheduleTests({ getBase: () => base, call, databaseUrl: DATABASE_URL });
+feedbackTests({ getBase: () => base, call, databaseUrl: DATABASE_URL,
+  admin: cookie(SESSIONS.admin) });
+eventTests({ getBase: () => base, call, databaseUrl: DATABASE_URL,
+  admin: cookie(SESSIONS.admin) });
 
 before(async () => {
   base = await startServer(18_400 + Math.floor(Math.random() * 500), {

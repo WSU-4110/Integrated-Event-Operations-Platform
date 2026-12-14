@@ -2041,6 +2041,26 @@ const TEAM_LABELS: Record<string, string> = {
   looking: "Looking",
   solo: "Solo",
 };
+// FR-16: Available CSV export fields.
+const CSV_EXPORT_FIELDS = [
+  "id",
+  "name",
+  "email",
+  "school",
+  "class_standing",
+  "experience_level",
+  "discord_username",
+  "team_status",
+  "team_name",
+  "discord_team",
+  "status",
+  "discord_status",
+  "discord_verified_at",
+  "source",
+  "confirmation_email_sent_at",
+  "checked_in_at",
+  "created_at",
+];
 function Admin() {
   const { isLoading, isAuthenticated, logout } = useAuth();
   const [search, setSearch] = useState("");
@@ -2050,6 +2070,19 @@ function Admin() {
   const [discordFilter, setDiscordFilter] = useState("");
   const [checkInFilter, setCheckInFilter] = useState("");
   const [offset, setOffset] = useState(0);
+  const [exportFields, setExportFields] =
+    useState<string[]>([...CSV_EXPORT_FIELDS]);
+    // FR-16: Apply dashboard filters to CSV exports.
+  const exportParams = new URLSearchParams();
+
+  if (search.trim()) exportParams.set("search", search);
+  if (level) exportParams.set("experience_level", level);
+  if (team) exportParams.set("team_status", team);
+  if (classStanding) exportParams.set("class_standing", classStanding);
+  if (discordFilter) exportParams.set("discord", discordFilter);
+  if (checkInFilter) exportParams.set("check_in", checkInFilter);
+  exportParams.set("fields", exportFields.join(","));
+  const exportUrl = `/api/admin/export?${exportParams.toString()}`;
   const params = useMemo(
     () => ({
       search: search || undefined,
@@ -2137,6 +2170,11 @@ function Admin() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl p-5 py-10">
+        <div className="mb-6">
+          <a href="/api/admin/summary" className="btn btn-ghost" data-testid="button-event-summary">
+            Event and Sponsor Summary
+          </a>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Total registrations", statsData?.total ?? "—"],
@@ -2242,14 +2280,49 @@ function Admin() {
               <option value="not_checked_in">Not checked in</option>
             </select>
           </div>
-          <a
-            href="/api/admin/export"
-            className="btn btn-primary shrink-0 self-start"
-            data-testid="link-export-csv"
-          >
-            <Download size={16} />
-            Download CSV
-          </a>
+          <div className="flex flex-col gap-3">
+  <details className="panel p-3">
+    <summary className="cursor-pointer text-sm font-semibold">
+      Select CSV columns
+    </summary>
+
+    <div className="mt-3 grid gap-2">
+      {CSV_EXPORT_FIELDS.map((field) => (
+        <label
+          key={field}
+          className="flex items-center gap-2 text-sm"
+        >
+          <input
+            type="checkbox"
+            checked={exportFields.includes(field)}
+            onChange={(e) =>
+              setExportFields((previous) =>
+                e.target.checked
+                  ? [...previous, field]
+                  : previous.filter((f) => f !== field)
+              )
+            }
+          />
+          {field.replace(/_/g, " ")}
+        </label>
+      ))}
+    </div>
+  </details>
+
+  <a
+    href={exportFields.length ? exportUrl : undefined}
+    aria-disabled={exportFields.length === 0}
+    className={`btn btn-primary ${
+      exportFields.length === 0
+        ? "pointer-events-none opacity-50"
+        : ""
+    }`}
+    data-testid="link-export-csv"
+  >
+    <Download size={16} />
+    Download CSV
+  </a>
+</div>
         </div>
         <div className="panel mt-5">
           <table role="table" className="admin-registrations w-full text-left text-sm">

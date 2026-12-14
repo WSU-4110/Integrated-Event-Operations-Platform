@@ -34,10 +34,7 @@ test("Arian 1 - AnnouncementStrategy.prepare", () => {
     position: 0,
   });
 
-  assert.equal(
-    strategy.prepare({ body: "a".repeat(4000) }).body.length,
-    4000,
-  );
+  assert.equal(strategy.prepare({ body: "a".repeat(4000) }).body.length, 4000);
 
   for (const body of [undefined, null, 42, {}, "", "   ", "a".repeat(4001)]) {
     assert.equal(strategy.prepare({ body }), null);
@@ -71,9 +68,7 @@ test("Arian 2 - ResourceLinkStrategy.prepare", () => {
     );
   }
 
-  for (const position of [
-    -1, 1.5, 2147483648, NaN, Infinity, "1", null,
-  ]) {
+  for (const position of [-1, 1.5, 2147483648, NaN, Infinity, "1", null]) {
     assert.equal(
       strategy.prepare({ url: "https://example.com", position }),
       null,
@@ -90,16 +85,34 @@ test("Arian 2 - ResourceLinkStrategy.prepare", () => {
     "ftp://example.com",
     "https://user:password@example.com",
     "https://user@example.com",
-    "https://example.com/" + "a".repeat(2048),
+    "https://example.com/" + "a".repeat(2049 - "https://example.com/".length),
   ]) {
     assert.equal(strategy.prepare({ url }), null);
   }
 
   const longestUrl =
-    "https://example.com/" +
-    "a".repeat(2048 - "https://example.com/".length);
+    "https://example.com/" + "a".repeat(2048 - "https://example.com/".length);
 
   assert.equal(strategy.prepare({ url: longestUrl }).url, longestUrl);
+
+  const encodedPrefix = "https://example.com/" + "é".repeat(300);
+  const normalizedBoundary =
+    encodedPrefix + "a".repeat(2048 - new URL(encodedPrefix).href.length);
+  const normalizedOverflow = normalizedBoundary + "a";
+
+  assert.equal(new URL(normalizedBoundary).href.length, 2048);
+  assert.equal(
+    strategy.prepare({ url: normalizedBoundary }).url,
+    new URL(normalizedBoundary).href,
+  );
+  assert.equal(new URL(normalizedOverflow).href.length, 2049);
+  assert.ok(normalizedOverflow.length < 2048);
+  assert.equal(strategy.prepare({ url: normalizedOverflow }), null);
+
+  const expandedUrl = "https://example.com/" + "é".repeat(2000);
+  assert.ok(expandedUrl.length < 2048);
+  assert.ok(new URL(expandedUrl).href.length > 2048);
+  assert.equal(strategy.prepare({ url: expandedUrl }), null);
 });
 
 test("Arian 3 - prepareEventContent", () => {
@@ -148,16 +161,13 @@ test("Arian 3 - prepareEventContent", () => {
   }
 
   assert.equal(
-    prepareEventContent({ ...announcement, title: "a".repeat(160) })
-      .title.length,
+    prepareEventContent({ ...announcement, title: "a".repeat(160) }).title
+      .length,
     160,
   );
 
   for (const published of ["true", 1, null]) {
-    assert.equal(
-      prepareEventContent({ ...announcement, published }),
-      null,
-    );
+    assert.equal(prepareEventContent({ ...announcement, published }), null);
   }
 
   assert.equal(
@@ -170,10 +180,7 @@ test("Arian 3 - prepareEventContent", () => {
     null,
   );
 
-  assert.equal(
-    prepareEventContent({ ...announcement, body: "" }),
-    null,
-  );
+  assert.equal(prepareEventContent({ ...announcement, body: "" }), null);
 
   assert.equal(
     prepareEventContent({
@@ -219,6 +226,7 @@ test("Arian 5 - buildRegistrationEmail", () => {
     assert.ok(body.includes("https://discord.com/invite/mrYkakzvUj"));
     assert.ok(body.includes("/verify"));
     assert.ok(body.includes("awssbg@wayne.edu"));
+    assert.ok(body.includes("username has to match"));
   }
 
   const withoutUsername = buildRegistrationEmail({
@@ -236,22 +244,20 @@ test("Arian 5 - buildRegistrationEmail", () => {
   });
 
   assert.ok(special.html.includes("&lt;A&amp;&quot;&#039;"));
-  assert.ok(
-    special.html.includes("&lt;mail&amp;&quot;&#039;&gt;@example.edu"),
-  );
-  assert.ok(
-    special.html.includes("&lt;discord&amp;&quot;&#039;&gt;"),
-  );
+  assert.ok(special.html.includes("&lt;mail&amp;&quot;&#039;&gt;@example.edu"));
+  assert.ok(special.html.includes("&lt;discord&amp;&quot;&#039;&gt;"));
   assert.ok(!special.html.includes(`<discord&"'>`));
+  assert.ok(!special.html.includes("<A"));
+  assert.ok(!special.html.includes("<mail"));
   assert.ok(special.text.includes(`<discord&"'>`));
-  assert.equal(details.name, "  Arian   Azad  ");
 
   const blankName = buildRegistrationEmail({
     ...details,
     name: "   ",
   });
 
-  assert.ok(blankName.text.startsWith("Hi ,"));
+  assert.ok(blankName.text.startsWith("Hi there,"));
+  assert.ok(blankName.html.includes("Hi there,"));
 });
 
 test("Arian 6 - getConfirmationEmailStatus", async (t) => {
@@ -295,48 +301,50 @@ test("Arian 6 - getConfirmationEmailStatus", async (t) => {
 
   await emailModule.sendRegistrationConfirmation(details);
 
-  assert.equal(
-    emailModule.getConfirmationEmailStatus().status,
-    "accepted",
-  );
-
-  assert.equal(
-    emailModule.getConfirmationEmailStatus().observedAt.getTime(),
-    Date.now(),
-  );
+  const [url, request] = provider.mock.calls[0].arguments;
+  assert.equal(url, "https://api.resend.com/emails");
+  assert.equal(request.method, "POST");
+  assert.equal(request.headers.Authorization, "Bearer fake-unit-test-key");
+  assert.equal(request.headers["Content-Type"], "application/json");
+  const payload = JSON.parse(request.body);
+  assert.deepEqual(payload.to, [details.email]);
+  assert.equal(payload.subject, "Thanks for registering for BuilderWars");
+  assert.ok(payload.text.includes(details.email));
+  assert.ok(payload.html.includes(details.email));
 
   t.mock.timers.tick(15 * 60 * 1000);
-
-  assert.equal(
-    emailModule.getConfirmationEmailStatus().status,
-    "accepted",
-  );
-
+  assert.equal(emailModule.getConfirmationEmailStatus().status, "accepted");
   t.mock.timers.tick(1);
-
   assert.deepEqual(emailModule.getConfirmationEmailStatus(), {
     status: "unknown",
   });
 
-  provider.mock.mockImplementation(
-    async () => new Response("Unavailable", { status: 503 }),
-  );
-
+  const networkError = new Error("Simulated network failure");
+  provider.mock.mockImplementation(async () => {
+    throw networkError;
+  });
   await assert.rejects(
     emailModule.sendRegistrationConfirmation(details),
-    /503/,
+    networkError,
   );
-
-  assert.equal(
-    emailModule.getConfirmationEmailStatus().status,
-    "failed",
-  );
+  const failed = emailModule.getConfirmationEmailStatus();
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.observedAt.getTime(), Date.now());
 
   delete process.env.RESEND_API_KEY;
-
+  assert.deepEqual(emailModule.getConfirmationEmailStatus(), {
+    status: "disabled",
+  });
+  const callsBeforeMissingKey = provider.mock.callCount();
+  await assert.rejects(
+    emailModule.sendRegistrationConfirmation(details),
+    /RESEND_API_KEY is not set/,
+  );
+  assert.equal(provider.mock.callCount(), callsBeforeMissingKey);
   assert.deepEqual(emailModule.getConfirmationEmailStatus(), {
     status: "disabled",
   });
 
-  assert.equal(provider.mock.callCount(), 2);
+  process.env.RESEND_API_KEY = "fake-unit-test-key";
+  assert.deepEqual(emailModule.getConfirmationEmailStatus(), failed);
 });

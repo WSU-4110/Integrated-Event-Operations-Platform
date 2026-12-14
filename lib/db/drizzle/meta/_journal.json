@@ -64,6 +64,27 @@
       "when": 1794875612666,
       "tag": "0008_event_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797213961078,
+      "tag": "0009_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797241448195,
+      "tag": "0010_event_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797257693387,
+      "tag": "0011_feedback_responses",
+      "breakpoints": true
     }
   ]
 }
