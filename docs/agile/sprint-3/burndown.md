@@ -1,7 +1,7 @@
 # Sprint 3 burndown explanation
 
 - **Sprint:** November 18 – December 14, 2026 (milestone [Sprint-3](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/milestone/3))
-- **Written:** December 13, 2026, evening. The "Where it ends" section is updated at the end of the sprint.
+- **Written:** December 13, 2026, evening. The "Where it ends" section was updated on December 14.
 
 ## What the chart shows
 
@@ -52,20 +52,19 @@ On December 13–14 the team:
 
 ## Where it ends
 
-_Update before submitting: list what is still open at 6 pm on December 14._
-
-As of the evening of December 13, these were still open:
+At 6 pm on December 14, 2026:
 
 | Issue | Status |
 | --- | --- |
-| #16 FR-15 feedback | Not started in code yet (Tajwar) |
-| #18 FR-17 summary | PR #110 open, in review (Arian) |
-| #19 FR-18 configure a future event | PR #103 fixes pushed, waiting for re-approval; Tahmid's Discord part not started |
-| #100 unit tests | Arian's PR #107 waiting for review |
-| #101 Scrum records and UML | Planning, scrum notes and this explanation done; review, retrospective and UML remaining |
-| #102 post-event wrap-up | Not started |
+| #16 FR-15 feedback | Done: API in PR #117, form and organizer controls in PR #119 (Tajwar) |
+| #17 FR-16 export | Done: PR #90 (Sammy) |
+| #18 FR-17 summary | Done: PR #110 (Arian) |
+| #19 FR-18 configure a future event | Website part done in PR #103 (Mohammad). Tahmid's Discord part (a role and channel per event) was not started and moves to the product backlog with its 6-hour estimate |
+| #100 unit tests | Done: PRs #97, #98/#109, #99, #106, #107 |
+| #101 Scrum records and UML | Done: planning, scrum notes, this explanation, class diagram (PRs #104, #113, #116, #120), use case and sequence diagrams (PR #118). The review and retrospective are PRs #115 and #114 |
+| #102 post-event wrap-up | Not done in code; moves to the product backlog |
 
-Anything still open at the deadline moves to the product backlog with its remaining estimate, and is not counted as done.
+Tahmid's `/admin stats` (PR #112) is merged into the `Discord-Bot` branch, which the bot deploys from, not into `main`.
 
 ## What we will do differently
 

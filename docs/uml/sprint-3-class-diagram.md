@@ -2,7 +2,7 @@
 
 The main classes, modules and database tables added or changed in Sprint 3, grouped by who built them. Tables are shown as classes with their key columns, and TypeScript modules of plain functions are shown as `<<module>>` classes. Classes from Sprint 2 that the new work connects to are repeated with only the fields that matter here; the full Sprint 2 diagram is in [sprint-2-class-diagram.md](sprint-2-class-diagram.md).
 
-Some of this work was still in review at the end of the sprint. The [status table](#status) says which.
+Everything in this diagram was merged by the end of the sprint. The [status table](#status) links each part to its pull request.
 
 ```mermaid
 classDiagram
@@ -136,6 +136,51 @@ classDiagram
     EventSummary ..> Registration : counts
     EventSummary ..> EventFeedback : approved ratings only
 
+    %% FR-15 post-event feedback (Tajwar)
+    class FeedbackPeriod {
+        +string eventId
+        +bool isOpen
+    }
+    class FeedbackResponse {
+        +int id
+        +string eventId
+        +int registrationId
+        +json ratings
+        +string wentWell
+        +string improve
+        +bool reopened
+        +Date submittedAt
+    }
+    class FeedbackRules {
+        <<module>>
+        +RATING_QUESTIONS
+        +DATA_USE_NOTICE
+        +validateFeedback(input) FeedbackResult
+    }
+    class ParticipantFeedbackRouter {
+        +getFeedback()
+        +submitFeedback(form)
+    }
+    class OrganizerFeedbackRouter {
+        +getPeriod()
+        +setPeriod(isOpen)
+        +reopen(registrationId)
+    }
+    class FeedbackPage {
+        <<component>>
+    }
+    class OrganizerFeedback {
+        <<component>>
+    }
+    Registration "1" --> "0..1" FeedbackResponse : one response each
+    ParticipantFeedbackRouter ..> FeedbackRules : validates
+    ParticipantFeedbackRouter ..> FeedbackPeriod : must be open
+    ParticipantFeedbackRouter ..> FeedbackResponse : inserts
+    OrganizerFeedbackRouter ..> FeedbackPeriod : opens and closes
+    OrganizerFeedbackRouter ..> FeedbackResponse : reopens one
+    FeedbackPage ..> ParticipantFeedbackRouter : calls
+    OrganizerFeedback ..> OrganizerFeedbackRouter : calls
+
     %% Discord bot /admin stats (Tahmid)
     class StatsService {
         <<interface>>
@@ -174,9 +219,9 @@ classDiagram
 
 | Area | Owner | Classes | Status |
 | --- | --- | --- | --- |
-| Event configuration (FR-18) | Mohammad Altiwainy | HackathonEvent, EventConfigRules, OrganizerEventsRouter, RegistrationRouter, RegistrationEmail | In review, [PR #103](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/103) |
+| Event configuration (FR-18) | Mohammad Altiwainy | HackathonEvent, EventConfigRules, OrganizerEventsRouter, RegistrationRouter, RegistrationEmail | Merged, [PR #103](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/103) |
 | Shared organizer helpers | Mohammad Altiwainy | AdminHelpers | Merged, [PR #109](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/109) |
 | Data export (FR-16) | Sammy Moussa | AdminRouter (export) | Merged, [PR #90](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/90) |
-| Event and sponsor summary (FR-17) | Arian Azad | EventFeedbackDataset, EventFeedback, EventSummary, EventSummaryRules, OrganizerEventSummaryRouter | In review, [PR #110](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/110) |
-| Discord `/admin stats` | Tahmid Ambia | StatsService, EventStats, WorkshopFill | In review, [PR #112](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/112) |
-| Post-event feedback (FR-15) | Tajwar Khan | None yet | Not started; Tajwar's Sprint 3 work was unit tests for the chatbot classes from Sprint 2 ([PR #99](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/99)) |
+| Event and sponsor summary (FR-17) | Arian Azad | EventFeedbackDataset, EventFeedback, EventSummary, EventSummaryRules, OrganizerEventSummaryRouter | Merged, [PR #110](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/110) |
+| Discord `/admin stats` | Tahmid Ambia | StatsService, EventStats, WorkshopFill | Merged into the `Discord-Bot` branch, [PR #112](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/112) |
+| Post-event feedback (FR-15) | Tajwar Khan | FeedbackPeriod, FeedbackResponse, FeedbackRules, ParticipantFeedbackRouter, OrganizerFeedbackRouter, FeedbackPage, OrganizerFeedback | Merged, [PR #117](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/117) (API) and [PR #119](https://github.com/WSU-4110/Integrated-Event-Operations-Platform/pull/119) (form) |
