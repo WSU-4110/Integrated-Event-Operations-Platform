@@ -77,6 +77,7 @@ import { EVENT_CONFIG, FAQ, SCHEDULE } from "@/config/event";
 import NotFound from "@/pages/not-found";
 import { OrganizerEventContent, PublishedEventContent } from "@/components/EventContent";
 import { ChatWidget } from "@/components/ChatWidget";
+import { FeedbackPage, OrganizerFeedback } from "@/components/Feedback";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -2504,6 +2505,7 @@ function Admin() {
           </button>
         </div>
         <OrganizerEventContent />
+        <OrganizerFeedback />
       </main>
     </div>
   );
@@ -2512,6 +2514,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/admin" component={AdminGate} />
+      <Route path="/feedback" component={FeedbackPage} />
       <Route path="/" component={Home} />
       <Route component={NotFound} />
     </Switch>
