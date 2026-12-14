@@ -4,10 +4,10 @@
 
 **Project:** Integrated Event Operations Platform
 **Sprint:** November 18 – December 14, 2026
-**Date:** _to fill in_
-**Attendees:** _to fill in_ (team: Mohammad Altiwainy, Tahmid Ambia, Tajwar Khan, Arian Azad, Sammy Moussa)
+**Date:** December 14, 2026
+**Attendees:** Mohammad Altiwainy, Tahmid Ambia, Tajwar Khan, Arian Azad and Sammy Moussa, on the team's Zoom call
 
-This is a draft written from the sprint's GitHub record. The team reviews it at the retrospective meeting and changes anything it doesn't agree with before it counts as the team's minutes.
+Written from the sprint's GitHub record and gone over by the team on the December 14 Zoom call.
 
 ## 2. What Went Well
 
@@ -24,7 +24,7 @@ This is a draft written from the sprint's GitHub record. The team reviews it at 
 - **We still merged without a recorded review.** Sprint 1's retrospective said to stop merging PRs without review feedback. In Sprint 3, #90 and #99 were merged without a teammate's written review, and #98 was merged by mistake and had to be reverted (#108) and re-opened (#109).
 - **The sprint started without most of its issues.** Testing, documentation and wrap-up work had no issues until December 13 (#100–#102), so the board didn't show what the team was doing.
 - **Daily tracking slipped.** Sprint 1 committed us to daily stand-ups and daily updates of remaining hours. Sprint 3 has one scrum entry, and the Sprint 2 retrospective was never written up.
-- **Not every committed feature is done.** FR-15 (post-event feedback) has no code yet, and FR-17 (#110) and FR-18 (#103, plus the Discord part) are still in review or in progress near the deadline.
+- **Not every committed feature is done.** FR-15 (#117, #119), FR-17 (#110) and FR-18 (#103) all merged, but only on the last two days. The Discord part of FR-18 and the post-event wrap-up (#102) were not done.
 
 ## 4. Start / Stop / Continue
 
@@ -54,4 +54,4 @@ Sprint 3 is the last sprint, so these actions are about finishing cleanly and le
 | Action | Proposed owner | When | Completion evidence |
 |---|---|---|---|
 | Turn on branch protection for `main`: one approving review and a passing `CI / test` check required to merge. | Mohammad Altiwainy | Before the final presentation | The repository settings show the rule, and the next PR can't merge until it's approved and green. |
-| Move unfinished work to the product backlog with a short hand-off note: what's done, what's left, and where the code is. This covers FR-15, the rest of FR-17 and FR-18 (including the Discord role and channel per event), and the post-event wrap-up. | Each issue's owner (Tajwar FR-15, Arian FR-17, Mohammad and Tahmid FR-18, Mohammad and Tajwar #102) | By the end of the sprint, December 14 | Every open Sprint 3 issue has a comment with its status and remaining work, and is moved to the product backlog with its remaining estimate. |
+| Move unfinished work to the product backlog with a short hand-off note: what's done, what's left, and where the code is. This covers the Discord part of FR-18 (a role and channel per event) and the post-event wrap-up. | Each issue's owner (Mohammad and Tahmid FR-18, Mohammad and Tajwar #102) | By the end of the sprint, December 14 | Every open Sprint 3 issue has a comment with its status and remaining work, and is moved to the product backlog with its remaining estimate. |
