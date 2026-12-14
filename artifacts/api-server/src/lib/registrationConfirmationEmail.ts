@@ -62,7 +62,7 @@ export function buildRegistrationEmail({
   discordUsername: string | null;
   waitlisted?: boolean;
 }): { subject: string; text: string; html: string } {
-  const firstName = name.trim().split(/\s+/)[0] ?? name.trim();
+  const firstName = name.trim().split(/\s+/)[0] || "there";
   if (waitlisted) return buildWaitlistEmail(firstName, email);
   const usernameNote = discordUsername
     ? ` Your Discord username has to match the one you registered with: ${discordUsername}.`
