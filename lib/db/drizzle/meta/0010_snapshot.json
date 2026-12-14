@@ -1,5 +1,5 @@
 {
-  "id": "04e0ba44-830f-4826-9433-1d3fad058842",
+  "id": "9586d05e-0712-4a47-9a7b-5c7e11be3c39",
   "prevId": "99cf0001-3c52-4786-9426-12914f98d54a",
   "version": "7",
   "dialect": "postgresql",
@@ -874,8 +874,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.feedback_periods": {
-      "name": "feedback_periods",
+    "public.event_feedback_datasets": {
+      "name": "event_feedback_datasets",
       "schema": "",
       "columns": {
         "event_id": {
@@ -884,9 +884,23 @@
           "primaryKey": true,
           "notNull": true
         },
-        "is_open": {
-          "name": "is_open",
-          "type": "boolean",
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         }
@@ -899,8 +913,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.feedback_responses": {
-      "name": "feedback_responses",
+    "public.event_feedback": {
+      "name": "event_feedback",
       "schema": "",
       "columns": {
         "id": {
@@ -915,73 +929,61 @@
           "primaryKey": false,
           "notNull": true
         },
-        "registration_id": {
-          "name": "registration_id",
+        "rating": {
+          "name": "rating",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
-        },
-        "ratings": {
-          "name": "ratings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "went_well": {
-          "name": "went_well",
-          "type": "text",
-          "primaryKey": false,
           "notNull": false
         },
-        "improve": {
-          "name": "improve",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reopened": {
-          "name": "reopened",
+        "approved_for_reporting": {
+          "name": "approved_for_reporting",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "submitted_at": {
-          "name": "submitted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "event_feedback_event_idx": {
+          "name": "event_feedback_event_idx",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "feedback_responses_registration_id_registrations_id_fk": {
-          "name": "feedback_responses_registration_id_registrations_id_fk",
-          "tableFrom": "feedback_responses",
-          "tableTo": "registrations",
+        "event_feedback_event_id_event_feedback_datasets_event_id_fk": {
+          "name": "event_feedback_event_id_event_feedback_datasets_event_id_fk",
+          "tableFrom": "event_feedback",
+          "tableTo": "event_feedback_datasets",
           "columnsFrom": [
-            "registration_id"
+            "event_id"
           ],
           "columnsTo": [
-            "id"
+            "event_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "feedback_responses_registration_id_unique": {
-          "name": "feedback_responses_registration_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "registration_id"
-          ]
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "event_feedback_rating_range": {
+          "name": "event_feedback_rating_range",
+          "value": "\"event_feedback\".\"rating\" IS NULL OR \"event_feedback\".\"rating\" BETWEEN 1 AND 5"
         }
       },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

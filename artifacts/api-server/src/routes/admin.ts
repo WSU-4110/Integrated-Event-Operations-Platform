@@ -53,6 +53,7 @@ import {
   issueAndSendVerificationCode,
 } from "../lib/verificationCode";
 import { organizerEventContent } from "./eventContent";
+import { organizerEventSummary } from "./eventSummary";
 import { organizerFeedback } from "./feedback";
 
 const router: IRouter = Router();
@@ -96,6 +97,7 @@ router.use("/admin", async (req, res, next) => {
 });
 
 router.use(organizerEventContent);
+router.use(organizerEventSummary);
 router.use(organizerEvents);
 router.use(organizerFeedback);
 
