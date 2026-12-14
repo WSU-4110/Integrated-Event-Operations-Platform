@@ -33,7 +33,7 @@ export function validateFeedback(input: unknown) {
     typeof c !== "string" || c.length > COMMENT_MAX || c.includes("\0");
   if (comments.some(unusable)) {
     const error = `Comments must be text of ${COMMENT_MAX} characters or fewer.`;
-    return { ok: false as const, missing, error };
+    return { ok: false as const, error };
   }
 
   const [wentWell, improve] = (comments as string[]).map(

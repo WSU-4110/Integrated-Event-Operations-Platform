@@ -85,7 +85,8 @@ participantFeedback.post("/feedback", async (req, res) => {
   }
   const result = validateFeedback(req.body);
   if (!result.ok) {
-    res.status(400).json({ error: result.error, missing: result.missing });
+    const { ok: _ok, ...problem } = result;
+    res.status(400).json(problem);
     return;
   }
   const values = {
@@ -130,6 +131,13 @@ organizerFeedback.put("/admin/feedback/period", async (req, res) => {
 });
 
 organizerFeedback.post("/admin/feedback/reopen", async (req, res) => {
+  // A closed period accepts nothing, so a reopen then would not help anyone.
+  if (!(await isOpen())) {
+    res
+      .status(409)
+      .json({ error: "Open feedback before reopening a response." });
+    return;
+  }
   const email = typeof req.body?.email === "string" ? req.body.email : "";
   const person = db
     .select({ id: registrations.id })

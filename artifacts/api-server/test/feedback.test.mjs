@@ -21,6 +21,8 @@ test("names every rating that is missing or out of range", () => {
 test("rejects comments that are too long or not text", () => {
   assert.equal(validateFeedback({ ratings, improve: "a".repeat(2000) }).ok, true);
   for (const improve of ["a".repeat(2001), 7, "a\0b"]) {
-    assert.equal(validateFeedback({ ratings, improve }).ok, false);
+    const result = validateFeedback({ ratings, improve });
+    assert.equal(result.ok, false);
+    assert.equal("missing" in result, false);
   }
 });
