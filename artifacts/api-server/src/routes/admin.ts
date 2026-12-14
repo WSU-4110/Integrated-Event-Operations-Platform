@@ -53,6 +53,7 @@ import {
   issueAndSendVerificationCode,
 } from "../lib/verificationCode";
 import { organizerEventContent } from "./eventContent";
+import { organizerFeedback } from "./feedback";
 
 const router: IRouter = Router();
 // Comma-separated list of organizer emails allowed into /api/admin.
@@ -96,6 +97,7 @@ router.use("/admin", async (req, res, next) => {
 
 router.use(organizerEventContent);
 router.use(organizerEvents);
+router.use(organizerFeedback);
 
 // The bot's verification records for these registrations, keyed by
 // registration ID; null if the website can't read them.

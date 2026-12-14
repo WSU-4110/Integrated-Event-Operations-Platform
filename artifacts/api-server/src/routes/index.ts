@@ -6,6 +6,7 @@ import adminRouter from "./admin";
 import { publicEventContent } from "./eventContent";
 import { publicEventSchedule } from "./eventSchedule";
 import chatRouter from "./chat";
+import { participantFeedback } from "./feedback";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(adminRouter);
 router.use(publicEventContent);
 router.use(publicEventSchedule);
 router.use(chatRouter);
+router.use(participantFeedback);
 
 export default router;
