@@ -6,6 +6,7 @@ import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
 } from 'discord.js';
+import { buildStatsEmbed } from '../../components/embeds/statsEmbeds.js';
 import { buildVerificationQueueView, statusLabel } from '../../components/embeds/verifyEmbeds.js';
 import { UserFacingError } from '../../interactions/errors.js';
 import type { BotContext, SlashCommand } from '../../interactions/types.js';
@@ -163,6 +164,11 @@ async function verificationQueue(interaction: GuildCommand, ctx: BotContext): Pr
   await interaction.editReply(buildVerificationQueueView(attempts));
 }
 
+async function stats(interaction: GuildCommand, ctx: BotContext): Promise<void> {
+  const snapshot = await ctx.services.stats.snapshot();
+  await interaction.editReply({ embeds: [buildStatsEmbed(snapshot, new Date())] });
+}
+
 const baseCommand = new SlashCommandBuilder()
   .setName('admin')
   .setDescription('Organizer tools')
@@ -194,6 +200,11 @@ const baseCommand = new SlashCommandBuilder()
     sub
       .setName('verification-queue')
       .setDescription('Failed or ambiguous verification attempts to review'),
+  )
+  .addSubcommand((sub) =>
+    sub
+      .setName('stats')
+      .setDescription('Registered, verified and checked-in counts, workshop fill and teams'),
   );
 
 /** Suggestions for whichever ID option is being typed in. */
@@ -241,6 +252,8 @@ export const adminCommand: SlashCommand = {
         return unlink(interaction, ctx);
       case 'verification-queue':
         return verificationQueue(interaction, ctx);
+      case 'stats':
+        return stats(interaction, ctx);
       case 'workshop-roster':
         return handleWorkshopAdmin(interaction, ctx);
       default:

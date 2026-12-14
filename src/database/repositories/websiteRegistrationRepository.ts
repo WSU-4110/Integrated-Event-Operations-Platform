@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../types.js';
 import { websiteRegistrations as r } from '../website/registrations.js';
 
@@ -27,6 +27,8 @@ export interface WebsiteRegistrationRepository {
   listWithDiscordUsername(): Promise<RegistrationMatchCandidate[]>;
   /** Current status per registration ID. Missing IDs were deleted (or belong to another event). */
   findStatuses(ids: readonly number[]): Promise<Map<number, string>>;
+  /** How many registrations this event has in each website status. */
+  countByStatus(): Promise<Map<string, number>>;
 }
 
 export function createWebsiteRegistrationRepository(
@@ -75,6 +77,15 @@ export function createWebsiteRegistrationRepository(
         .from(r)
         .where(and(inEvent, inArray(r.id, [...ids])));
       return new Map(rows.map((row) => [row.id, row.status]));
+    },
+
+    async countByStatus() {
+      const rows = await db
+        .select({ status: r.status, total: count() })
+        .from(r)
+        .where(inEvent)
+        .groupBy(r.status);
+      return new Map(rows.map((row) => [row.status, row.total]));
     },
   };
 }
